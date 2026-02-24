@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的雲端許願牆</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { font-family: sans-serif; max-width: 500px; margin: 50px auto; text-align: center; background: #f4f7f6; }
+        input { padding: 10px; width: 70%; border: 1px solid #ddd; border-radius: 4px; }
+        button { padding: 10px 20px; cursor: pointer; background: #3ecf8e; color: white; border: none; border-radius: 4px; }
+        #wish-list { list-style: none; padding: 0; margin-top: 30px; }
+        li { background: white; margin: 10px 0; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); display: flex; justify-content: space-between; }
+        .delete-btn { color: #ff4d4f; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h2>🌟 雲端許願牆</h2>
+    <input type="text" id="wishInput" placeholder="寫下你的願望...">
+    <button onclick="addWish()">許願</button>
+
+    <ul id="wish-list"></ul>
+
+    <script>
+        // 1. 初始化 Supabase (請替換成你的資訊)
+        const SUPABASE_URL = 'https://你的專案ID.supabase.co';
+        const SUPABASE_KEY = '你的ANON_KEY';
+        const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const wishInput = document.getElementById('wishInput');
+        const wishList = document.getElementById('wish-list');
+
+        // 2. 讀取所有願望 (Read)
+        async function loadWishes() {
+            const { data, error } = await supabase
+                .from('wishes')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            if (error) return console.error(error);
+            
+            wishList.innerHTML = data.map(w => `
+                <li>
+                    <span>${w.content}</span>
+                    <span class="delete-btn" onclick="deleteWish('${w.id}')">×</span>
+                </li>
+            `).join('');
+        }
+
+        // 3. 新增願望 (Create)
+        async function addWish() {
+            const content = wishInput.value;
+            if (!content) return alert('請輸入內容');
+
+            const { error } = await supabase
+                .from('wishes')
+                .insert([{ content }]);
+
+            if (error) alert('儲存失敗');
+            else {
+                wishInput.value = '';
+                loadWishes(); // 重新整理列表
+            }
+        }
+
+        // 4. 刪除願望 (Delete)
+        async function deleteWish(id) {
+            const { error } = await supabase
+                .from('wishes')
+                .delete()
+                .eq('id', id);
+
+            if (!error) loadWishes();
+        }
+
+        // 頁面載入時先讀取一次
+        loadWishes();
+    </script>
+</body>
+</html>
